@@ -2,7 +2,7 @@
 <html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -42,6 +42,7 @@ html,body{margin:0;background:var(--bg);color:var(--text)}
 body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased;min-height:100vh;overscroll-behavior-y:none}
 button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px}
 button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 .num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .muted{color:var(--muted)} .faint{color:var(--faint)} .sm{font-size:13px} .xs{font-size:12px}
@@ -188,7 +189,7 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 .top .bar2{height:3px;border-radius:2px;background:rgba(var(--accent-rgb),.5);margin-top:6px;transition:width .7s ease}
 
 /* Tabs + FAB */
-#tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);background:color-mix(in srgb,var(--bg) 88%,transparent);
   -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);
   display:flex;justify-content:space-around;align-items:center;padding:6px 6px calc(6px + var(--safe-b))}
 #tabs .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--faint);min-height:50px;justify-content:center}
@@ -257,7 +258,7 @@ label.fl{display:block;font-size:12.5px;color:var(--muted);margin:14px 2px 6px}
 .prop-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .prop-top .chk{width:22px;height:22px;accent-color:var(--accent)}
 .prop .f3{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;margin-bottom:8px}
-.prop .field{min-height:44px;font-size:15px;padding:9px 12px}
+.prop .field{min-height:44px;font-size:16px;padding:9px 12px}
 .hint{font-size:12.5px;color:var(--warn);margin:4px 2px 6px}
 .note{font-size:12.5px;color:var(--muted);margin:4px 2px 6px}
 
@@ -270,16 +271,12 @@ label.fl{display:block;font-size:12.5px;color:var(--muted);margin:14px 2px 6px}
 details.rules summary{cursor:pointer;color:var(--muted);font-size:14px;padding:12px 0;min-height:44px}
 .rule{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .rule .p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-.rule select{min-height:38px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);font-size:13.5px;max-width:150px}
+.rule select{min-height:38px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);font-size:13.5px;max-width:150px;font-size:16px}
 </style>
 </head>
 <body>
 <main id="view"></main>
 
-<button id="pasteFab" data-act="openPaste" aria-label="Coller une notification">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
-  Coller
-</button>
 
 <nav id="tabs">
   <button class="tab" data-act="tab" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Accueil</button>
@@ -563,7 +560,7 @@ function renderHome(){
         ${rentOk?'':`<button class="btn sm" data-act="payRent">Marquer payé</button>`}</div>
     </section>
     <div class="section-t">Dernières opérations</div>
-    <section class="card" style="padding:4px 16px">${recent.length?recent.map(itemHTML).join(''):`<div class="empty">Aucune dépense.<br>Touche + pour en ajouter une.</div>`}</section>
+    <section class="card" style="padding:4px 16px">${recent.length?recent.map(itemHTML).join(''):`<div class="empty">Aucune dépense pour l’instant.</div>`}</section>
   </div>`;
   animateGauges();
 }
@@ -845,7 +842,7 @@ function renderSettings(){
       ${hasDemo?'<button class="btn block" data-act="clearDemo">Effacer les données d’exemple</button>':'<button class="btn block" data-act="loadDemo">Charger des données d’exemple</button>'}
       <button class="btn block danger" data-act="resetAll">Tout effacer</button>
     </section>
-    <p class="xs faint" style="text-align:center;margin-top:18px">Version 1.4 · ${S.expenses.length} dépenses · ${S.refunds.length} remboursement${S.refunds.length>1?'s':''} d’ami (${eur(S.refunds.reduce((t,x)=>t+Math.abs(x.amount),0))})<br>Les données restent sur ton iPhone. Pense à sauvegarder en JSON de temps en temps.</p>
+    <p class="xs faint" style="text-align:center;margin-top:18px">Version 1.5 · ${S.expenses.length} dépenses · ${S.refunds.length} remboursement${S.refunds.length>1?'s':''} d’ami (${eur(S.refunds.reduce((t,x)=>t+Math.abs(x.amount),0))})<br>Les données restent sur ton iPhone. Pense à sauvegarder en JSON de temps en temps.</p>
   </div>`;
 }
 
@@ -857,7 +854,9 @@ function openSheet(html, onClose){
 }
 function closeSheet(){ $('#sheetWrap').classList.remove('open'); if(sheetClose){const f=sheetClose;sheetClose=null;f();} }
 const GEAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>';
-const pageHead=(sub,title)=>`<div class="page-h"><div><div class="sub">${sub}</div><h1>${title}</h1></div>${TAB==='settings'?'':`<button class="icon-btn" data-act="tab" data-tab="settings" aria-label="Réglages">${GEAR}</button>`}</div>`;
+const pageHead=(sub,title)=>`<div class="page-h"><div><div class="sub">${sub}</div><h1>${title}</h1></div><div class="row" style="gap:4px">
+  ${TAB==='home'||TAB==='list'?'<button class="btn sm" data-act="openPaste">Coller</button>':''}
+  ${TAB==='settings'?'':`<button class="icon-btn" data-act="tab" data-tab="settings" aria-label="Réglages">${GEAR}</button>`}</div></div>`;
 const head = (t)=>`<div class="sheet-h"><h2>${t}</h2><button class="link" data-act="close">Fermer</button></div>`;
 
 /* ---- Ajout rapide ---- */
@@ -1123,7 +1122,7 @@ function importCSV(text){
   const h=rows[0].map(norm);
   if(h.includes('montant') && h.includes('date') && (h.includes('libelle') || h.includes('categorie'))){
     const objs=rows.slice(1).map(r=>Object.fromEntries(rows[0].map((k,i)=>[norm(k).replace(/ /g,'_'), r[i]??''])));
-        const res=importNative(objs); S.histLoaded=true; S.demoSeeded=true; save(); TAB='home'; render(); toast(`${res.added} dépenses importées${res.skipped?` · ${res.skipped} déjà présentes`:''}`); return;
+        const res=importNative(objs); S.histLoaded=true; S.demoSeeded=true; save(); TAB='home'; render(); toast(`${res.added} opérations importées${res.skipped?` · ${res.skipped} déjà présentes`:''}`); return;
   }
   const hasHeader = rows[0].some(c=>/date|montant|libell|label|debit|credit|amount|categ|commer|description/i.test(norm(c))) && !rows[0].some(isDateCell);
   let ci={};
@@ -1361,8 +1360,7 @@ const ACT = {
   delRule:t=>{ S.rules.splice(+t.dataset.i,1); save(); renderSettings(); },
   importCsv:()=>$('#fileAny').click(),
   importAny:()=>$('#fileAny').click(),
-  fixImport:()=>{ if(!confirm('Effacer les dépenses et remboursements actuels, puis réimporter ton fichier ?')) return;
-    const keep={settings:S.settings, rules:S.rules}; S=fresh(); Object.assign(S,keep); S.demoSeeded=true; save(); render(); $('#fileAny').click(); },
+  fixImport:()=>{ UI.resetOnImport=true; $('#fileAny').click(); },
   exportCsv:()=>exportCSV(),
   backup:()=>saveFile(`budget-sauvegarde-${ymd(today())}.json`, JSON.stringify(S,null,1), 'application/json'),
   restore:()=>$('#fileAny').click(),
@@ -1404,7 +1402,7 @@ function importText(text){
   const t=text.replace(/^﻿/,'').trim();
   if(t[0]==='['||t[0]==='{'){
     const d=JSON.parse(t);
-    if(Array.isArray(d)){ const r=importNative(d); S.histLoaded=true; S.demoSeeded=true; save(); TAB='home'; render(); toast(`${r.added} dépenses importées${r.skipped?` · ${r.skipped} déjà présentes`:''}`); return; }
+    if(Array.isArray(d)){ const r=importNative(d); S.histLoaded=true; S.demoSeeded=true; save(); TAB='home'; render(); toast(`${r.added} opérations importées${r.skipped?` · ${r.skipped} déjà présentes`:''}`); return; }
     if(Array.isArray(d.expenses)){ if(!confirm(`Restaurer cette sauvegarde (${d.expenses.length} dépenses) ? Les données actuelles seront remplacées.`)) return;
       S=migrate(d); S.histLoaded=true; save(); applyTheme(); render(); toast('Sauvegarde restaurée'); return; }
     throw new Error('format');
@@ -1412,9 +1410,10 @@ function importText(text){
   importCSV(text);
 }
 $('#fileAny').addEventListener('change',async e=>{
-  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const f=e.target.files[0]; e.target.value=''; if(!f){ UI.resetOnImport=false; return; }
   try{
     const buf=await f.arrayBuffer(); const head=new Uint8Array(buf.slice(0,2));
+    if(UI.resetOnImport){ UI.resetOnImport=false; const keep={settings:S.settings, rules:S.rules}; S=fresh(); Object.assign(S,keep); S.demoSeeded=true; }
     if(head[0]===0x50&&head[1]===0x4b){ const z=await unzipFirst(buf); importText(z.text); return; }
     let txt=new TextDecoder('utf-8').decode(buf); if(txt.includes('�')) txt=new TextDecoder('windows-1252').decode(buf);
     importText(txt);
@@ -1426,7 +1425,6 @@ $('#fileAny').addEventListener('change',async e=>{
 /* ===================================================================== RENDU */
 function render(){
   document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB));
-  $('#pasteFab').hidden = !(TAB==='home'||TAB==='list');
   ({home:renderHome, stats:renderStats, list:renderList, settings:renderSettings, history:renderHistory})[TAB]();
 }
 async function boot(){
@@ -1436,7 +1434,6 @@ async function boot(){
     try{ const r=await fetch('depenses.json',{cache:'no-store'});
       if(r.ok){ const rows=await r.json(); if(Array.isArray(rows)&&rows.length){ importNative(rows); S.histLoaded=true; S.demoSeeded=true; save(); } } }catch(e){}
   }
-  if(!S.demoSeeded) seedDemo();
   render();
 }
 boot();
