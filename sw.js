@@ -1,5 +1,5 @@
 // Service worker : met l'app en cache pour qu'elle fonctionne hors ligne.
-const CACHE = 'budget-v1';
+const CACHE = 'budget-v3';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html'])));
   self.skipWaiting();

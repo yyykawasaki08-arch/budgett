@@ -291,8 +291,7 @@ details.rules summary{cursor:pointer;color:var(--muted);font-size:14px;padding:1
 
 <div id="sheetWrap"><div class="backdrop" data-act="close"></div><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast"></div>
-<input type="file" id="fileCsv" accept=".csv,text/csv,text/plain" hidden>
-<input type="file" id="fileJson" accept=".json,application/json" hidden>
+<input type="file" id="fileAny" hidden>
 
 <script>
 'use strict';
@@ -536,6 +535,9 @@ function renderHome(){
   const h = t.getHours();
   $('#view').innerHTML = `<div class="fade-in">
     ${pageHead(dLong(t), h<18&&h>=5?'Bonjour':'Bonsoir')}
+    ${!S.histLoaded?`<section class="card"><div class="eyebrow">Tes dépenses</div>
+      <p class="sm muted" style="margin:6px 0 10px">Choisis le fichier de tes dépenses dans l’app Fichiers : le .zip, depenses.json ou depenses.csv.</p>
+      <button class="btn primary block" data-act="importAny">Importer mes dépenses</button></section>`:''}
     ${hasDemo?`<div class="demo-bar"><span>Données d'exemple affichées</span><button class="btn sm" data-act="clearDemo">Effacer</button></div>`:''}
     ${alerts.length?`<div class="alerts">${alerts.map(a=>`<div class="alert ${a.lvl}"><i class="dot"></i><span class="t">${esc(a.t)}</span><button class="x" data-act="dismissAlert" data-k="${a.k}" aria-label="Masquer">×</button></div>`).join('')}</div>`:''}
     ${gaugeHTML(w)}
@@ -829,7 +831,7 @@ function renderSettings(){
       ${hasDemo?'<button class="btn block" data-act="clearDemo">Effacer les données d’exemple</button>':'<button class="btn block" data-act="loadDemo">Charger des données d’exemple</button>'}
       <button class="btn block danger" data-act="resetAll">Tout effacer</button>
     </section>
-    <p class="xs faint" style="text-align:center;margin-top:18px">Version 1.0 · ${S.expenses.length} dépenses · ${S.refunds.length} remboursements<br>Les données restent sur ton iPhone. Pense à sauvegarder en JSON de temps en temps.</p>
+    <p class="xs faint" style="text-align:center;margin-top:18px">Version 1.3 · ${S.expenses.length} dépenses · ${S.refunds.length} remboursements<br>Les données restent sur ton iPhone. Pense à sauvegarder en JSON de temps en temps.</p>
   </div>`;
 }
 
@@ -1107,8 +1109,7 @@ function importCSV(text){
   const h=rows[0].map(norm);
   if(h.includes('libelle') && h.includes('categorie') && h.includes('montant') && h.includes('date')){
     const objs=rows.slice(1).map(r=>Object.fromEntries(rows[0].map((k,i)=>[norm(k).replace(/ /g,'_'), r[i]??''])));
-    if(!confirm(`Importer ${objs.length} lignes (format historique) ? Les doublons sont ignorés.`)) return;
-    const res=importNative(objs); save(); render(); toast(`${res.added} ajoutées · ${res.skipped} ignorées`); return;
+        const res=importNative(objs); S.histLoaded=true; S.demoSeeded=true; save(); TAB='home'; render(); toast(`${res.added} dépenses importées${res.skipped?` · ${res.skipped} déjà présentes`:''}`); return;
   }
   const hasHeader = rows[0].some(c=>/date|montant|libell|label|debit|credit|amount|categ|commer|description/i.test(norm(c))) && !rows[0].some(isDateCell);
   let ci={};
@@ -1339,10 +1340,11 @@ const ACT = {
   addRule:()=>{ const p=norm($('#newRuleP').value); if(!p){ toast('Indique un motif'); return; } const c=$('#newRuleC').value;
     const ex=S.rules.find(r=>norm(r.p)===p); if(ex){ ex.c=c; ex.d=0; } else S.rules.unshift({p,c,d:0}); save(); renderSettings(); toast('Règle ajoutée'); },
   delRule:t=>{ S.rules.splice(+t.dataset.i,1); save(); renderSettings(); },
-  importCsv:()=>$('#fileCsv').click(),
+  importCsv:()=>$('#fileAny').click(),
+  importAny:()=>$('#fileAny').click(),
   exportCsv:()=>exportCSV(),
   backup:()=>saveFile(`budget-sauvegarde-${ymd(today())}.json`, JSON.stringify(S,null,1), 'application/json'),
-  restore:()=>$('#fileJson').click(),
+  restore:()=>$('#fileAny').click(),
   resetAll:()=>{ if(!confirm('Effacer toutes les données ? Cette action est définitive.')) return; S=fresh(); S.demoSeeded=true; S.histLoaded=true; save(); applyTheme(); render(); toast('Données effacées'); },
 };
 document.addEventListener('click',ev=>{ const t=ev.target.closest('[data-act]'); if(!t||t.disabled) return; const f=ACT[t.dataset.act]; if(f){ f(t,ev); } });
@@ -1358,14 +1360,47 @@ document.addEventListener('change',ev=>{
   save(); renderSettings();
 });
 document.addEventListener('input',ev=>{ const el=ev.target; if(el.dataset.f!==undefined && el.closest('#sheet') && el.type!=='checkbox') reviewInput(el); });
-$('#fileCsv').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
-  const buf=await f.arrayBuffer(); let txt=new TextDecoder('utf-8').decode(buf); if(txt.includes('�')) txt=new TextDecoder('windows-1252').decode(buf); importCSV(txt); });
-$('#fileJson').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
-  try{ const d=JSON.parse(await f.text());
-    if(Array.isArray(d)){ const n=d.length; if(!confirm(`Importer ${n} lignes d’historique ? Les doublons sont ignorés.`)) return; const r=importNative(d); save(); render(); toast(`${r.added} ajoutées · ${r.skipped} ignorées`); return; }
-    if(!Array.isArray(d.expenses)) throw 0;
-    if(!confirm(`Restaurer ${d.expenses.length} dépenses ? Les données actuelles seront remplacées.`)) return;
-    S=migrate(d); save(); applyTheme(); render(); toast('Sauvegarde restaurée'); }catch(err){ toast('Fichier de sauvegarde invalide'); } });
+// Import universel : .zip (contenant depenses.json/.csv), JSON (historique ou sauvegarde), CSV
+async function unzipFirst(buf){
+  const u8=new Uint8Array(buf), dv=new DataView(buf); let eocd=-1;
+  for(let i=u8.length-22;i>=0;i--) if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; }
+  if(eocd<0) throw new Error('zip');
+  let off=dv.getUint32(eocd+16,true); const n=dv.getUint16(eocd+10,true), files=[];
+  for(let k=0;k<n;k++){
+    const method=dv.getUint16(off+10,true), csize=dv.getUint32(off+20,true), nl=dv.getUint16(off+28,true), el=dv.getUint16(off+30,true), cl=dv.getUint16(off+32,true), lho=dv.getUint32(off+42,true);
+    const name=new TextDecoder().decode(u8.subarray(off+46,off+46+nl)); files.push({name,method,csize,lho}); off+=46+nl+el+cl;
+  }
+  const pick=files.find(f=>/(^|\/)depenses\.json$/i.test(f.name))||files.find(f=>/(^|\/)depenses\.csv$/i.test(f.name))||files.find(f=>/\.json$/i.test(f.name)&&!/categ/i.test(f.name))||files.find(f=>/\.csv$/i.test(f.name));
+  if(!pick) throw new Error('zipvide');
+  const start=pick.lho+30+dv.getUint16(pick.lho+26,true)+dv.getUint16(pick.lho+28,true);
+  const data=u8.subarray(start,start+pick.csize);
+  if(pick.method===0) return {name:pick.name, text:new TextDecoder().decode(data)};
+  if(typeof DecompressionStream==='undefined') throw new Error('zipios');
+  const out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+  return {name:pick.name, text:new TextDecoder().decode(out)};
+}
+function importText(text){
+  const t=text.replace(/^﻿/,'').trim();
+  if(t[0]==='['||t[0]==='{'){
+    const d=JSON.parse(t);
+    if(Array.isArray(d)){ const r=importNative(d); S.histLoaded=true; S.demoSeeded=true; save(); TAB='home'; render(); toast(`${r.added} dépenses importées${r.skipped?` · ${r.skipped} déjà présentes`:''}`); return; }
+    if(Array.isArray(d.expenses)){ if(!confirm(`Restaurer cette sauvegarde (${d.expenses.length} dépenses) ? Les données actuelles seront remplacées.`)) return;
+      S=migrate(d); S.histLoaded=true; save(); applyTheme(); render(); toast('Sauvegarde restaurée'); return; }
+    throw new Error('format');
+  }
+  importCSV(text);
+}
+$('#fileAny').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    const buf=await f.arrayBuffer(); const head=new Uint8Array(buf.slice(0,2));
+    if(head[0]===0x50&&head[1]===0x4b){ const z=await unzipFirst(buf); importText(z.text); return; }
+    let txt=new TextDecoder('utf-8').decode(buf); if(txt.includes('�')) txt=new TextDecoder('windows-1252').decode(buf);
+    importText(txt);
+  }catch(err){
+    toast(err.message==='zipios'?'Ouvre d’abord le zip dans Fichiers, puis choisis depenses.json':err.message==='zipvide'?'Pas de depenses.json dans ce zip':'Fichier non reconnu : choisis depenses.json');
+  }
+});
 
 /* ===================================================================== RENDU */
 function render(){
@@ -1388,7 +1423,7 @@ let lastDay=ymd(today());
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && ymd(today())!==lastDay){ lastDay=ymd(today()); render(); } });
 
 // Hors ligne : service worker (fichier sw.js à côté de index.html)
-if('serviceWorker' in navigator && location.protocol==='https:'){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+if('serviceWorker' in navigator && location.protocol==='https:'){ navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}); }
 </script>
 </body>
 </html>
