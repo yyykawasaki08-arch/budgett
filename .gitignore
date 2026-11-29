@@ -1,0 +1,6 @@
+# Données personnelles : ne jamais publier
+depenses.json
+depenses.csv
+*.zip
+historique.enc
+node_modules/
